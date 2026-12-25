@@ -19,7 +19,7 @@
     display: none; justify-content: space-between; align-items: flex-start;
     pointer-events: none; z-index: 10;
   }
-  .hud-left { display: flex; flex-direction: column; gap: 6px; min-width: 240px; }
+  .hud-left { display: flex; flex-direction: column; gap: 6px; min-width: 240px; max-width: 65vw; }
   .bar-wrap {
     width: 240px; height: 16px; background: rgba(0,0,0,0.65);
     border: 1px solid rgba(255,255,255,0.25); border-radius: 8px; overflow: hidden; position: relative;
@@ -33,14 +33,22 @@
   }
   .stats-row {
     display: flex; gap: 10px; font-size: 13px; text-shadow: 0 1px 3px #000;
-    background: rgba(0,0,0,0.45); padding: 4px 10px; border-radius: 6px; width: fit-content;
+    background: rgba(0,0,0,0.45); padding: 4px 10px; border-radius: 6px; width: fit-content; flex-wrap: wrap;
   }
-  #buffBar { display: flex; gap: 6px; margin-top: 2px; flex-wrap: wrap; }
+  #buffBar, #skillBar { display: flex; gap: 6px; margin-top: 2px; flex-wrap: wrap; }
   .buff-chip {
     display: flex; align-items: center; gap: 5px; background: rgba(0,0,0,0.72);
     border: 1px solid rgba(255,215,100,0.6); border-radius: 6px; padding: 3px 7px; font-size: 12px;
   }
   .buff-chip canvas { width: 22px; height: 22px; image-rendering: pixelated; }
+  .skill-chip {
+    display: flex; align-items: center; gap: 4px; background: rgba(15,23,42,0.78);
+    border: 1px solid rgba(148,163,184,0.55); border-radius: 6px; padding: 3px 8px; font-size: 11.5px; color: #e2e8f0;
+    text-shadow: 0 1px 2px #000;
+  }
+  .skill-chip.ready { border-color: #4ade80; color: #bbf7d0; }
+  .skill-chip.active { border-color: #f87171; color: #fecaca; background: rgba(127,29,29,0.72); }
+  .skill-chip.warn { border-color: #facc15; color: #fef08a; }
 
   .hud-right {
     display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: auto;
@@ -93,6 +101,7 @@
   .upg-type { font-size: 11px; color: #facc15; margin-bottom: 4px; }
   .upg-name { font-size: 18px; font-weight: bold; margin-bottom: 6px; color: #fff; }
   .upg-desc { font-size: 13px; color: #cbd5e1; line-height: 1.45; }
+  #upgradeReason { color: #93c5fd; font-size: 14px; margin-bottom: 4px; }
 
   .primary-btn {
     margin-top: 18px; padding: 10px 26px; font-size: 16px; font-weight: bold;
@@ -120,8 +129,10 @@
       <span id="sectNameHud">門派</span>
       <span id="waveHud">波次 1</span>
       <span id="killHud">擊殺 0</span>
+      <span id="attrHud">攻16 防4</span>
     </div>
     <div id="buffBar"></div>
+    <div id="skillBar"></div>
   </div>
   <div class="hud-right">
     <div class="tool-row">
@@ -145,28 +156,28 @@
 <!-- Start Screen -->
 <div id="startScreen" class="overlay">
   <h1>劍網三：老三門倖存者</h1>
-  <div class="subtitle">WASD / 方向鍵 / 滑鼠拖曳移動 · 自動攻擊 · 殺敵直接獲得經驗 · 已內建 10 列精靈圖自動去背切圖</div>
+  <div class="subtitle">WASD / 方向鍵 / 滑鼠拖曳移動 · 自動攻擊 · 殺敵直接獲得經驗 · 升級與波次結束皆觸發三選一 · 已內建 10 列精靈圖自動去背切圖</div>
   <div class="sect-grid">
     <div class="sect-card cy" data-sect="chunyang">
       <div class="sect-title" style="color:#93c5fd">純陽 <span class="sect-tag">白藍・氣場</span></div>
       <div class="sect-desc">
-        • 普攻「太極無極」遠程劍氣，累計 N 下觸發周身「兩儀化形」。<br/>
-        • 可解鎖「氣場」（每 10 秒隨機 1 個，持續 40 秒）。<br/>
-        • 大招「人劍合一」：4 種氣場齊全時自動全場爆發並清空。
+        • 普攻「太極無極」中距離劍氣（射程 340），可解鎖彈射（最多 4 次、每次衰減一半）；累計傷害 20 次（可降至 10）觸發「兩儀化形」。<br/>
+        • 可解鎖「氣場」：每 10 秒隨機生成常駐氣場（範圍 2 倍），圈內統一提升攻防（最多疊 4 層）。<br/>
+        • 大招「人劍合一」：4 種氣場齊全時自動秒殺全場（無視首領）並清空。
       </div>
     </div>
     <div class="sect-card tc" data-sect="tiance">
       <div class="sect-title" style="color:#f87171">天策 <span class="sect-tag">紅黑黃邊・近戰</span></div>
       <div class="sect-desc">
-        • 普攻「龍牙」180° 橫掃（可升至 360° 與吸血），每 10 下直線槍法。<br/>
+        • 普攻「龍牙」180° 橫掃（可升傷害倍率、擴至 360° 與吸血），每 10 下直線穿透槍法。<br/>
         • 擊殺機率取得 10 秒 Buff：守如山／嘯如虎／撼如雷。<br/>
-        • 大招「戰八方」（40s CD）：2 秒無敵躍空，落下強制擊退。
+        • 大招「戰八方」：受擊 8 次觸發（CD 20s），5 秒無敵自由移動並持續擊退傷害周圍敵人。
       </div>
     </div>
     <div class="sect-card wh" data-sect="wanhua">
       <div class="sect-title" style="color:#c084fc">萬花 <span class="sect-tag">紫墨・層數引爆</span></div>
       <div class="sect-desc">
-        • 普攻「陽明指」遠程小範圍攻擊，命中機率疊加點穴（20% 起，上限 3 層）。<br/>
+        • 普攻「陽明指」中距離小範圍攻擊（射程 300，可升範圍／技能倍率／點穴機率），疊加點穴（20% 起，上限 3 層）。<br/>
         • 可解鎖「春泥護花」：受擊機率觸發 5 層護盾，受擊回 10% 血。<br/>
         • 大招「玉石俱焚」（10s CD）：擊中 3 層目標引爆範圍內所有敵人點穴（傷害＝層數! × 攻擊）。
       </div>
@@ -177,6 +188,7 @@
 <!-- Upgrade Screen -->
 <div id="upgradeScreen" class="overlay hidden">
   <h1 style="font-size:26px;color:#fde047">修為突破 — 三選一</h1>
+  <div id="upgradeReason"></div>
   <div id="upgradeGrid" class="upgrade-grid"></div>
 </div>
 
@@ -310,8 +322,9 @@
 
     SpriteAtlas.rows = rows;
     SpriteAtlas.ready = rows.length >= 6;
+    const r5Count = rows[5] ? rows[5].length : 0;
     document.getElementById('spriteStatus').textContent =
-      SpriteAtlas.ready ? `精靈圖：${label}（偵測 ${rows.length} 列）` : `精靈圖：偵測不足(${rows.length}列)`;
+      SpriteAtlas.ready ? `精靈圖：${label}（偵測 ${rows.length} 列，R5:${r5Count}格）` : `精靈圖：偵測不足(${rows.length}列)`;
     renderDebugAtlas();
   }
 
@@ -419,6 +432,11 @@
   let lastTime = 0;
   let camX = 0, camY = 0;
   let kills = 0, wave = 1, waveSpawned = 0, waveBossSpawned = false, spawnTimer = 0;
+  let nextEnemyId = 1;
+  let pendingUpgrades = [];
+  let pendingLiangyi = 0;
+
+  const CY_FIELD_RADIUS = 220; // 純陽氣場統一半徑（原約 110 的 2 倍）
 
   const keys = {};
   let dragActive = false, dragOrigin = null, dragVec = { x: 0, y: 0 };
@@ -449,14 +467,32 @@
     atkAnimTimer: 0,
 
     // Chunyang
-    cyProjCount: 1, cyLiangyiN: 10, cyFieldUnlocked: false, cyFieldTimer: 10,
+    cyAtkRange: 340,             // 太極無極普攻射程與索敵距離（px，約 4.25 格網格）
+    cyDmgMult: 1.0,              // 太極無極傷害倍率（無上限）
+    cyBounceUnlocked: false,     // 是否解鎖彈射
+    cyBounceMax: 0,              // 最大彈射次數（解鎖後 1，上限 4）
+    cyTaijiHitCount: 0,          // 太極無極累計觸發傷害次數
+    cyLiangyiN: 20,              // 兩儀化形觸發次數（初始 20，最少 10）
+    cyLiangyiRadius: 135,        // 兩儀化形範圍（可無上限強化）
+    cyLiangyiMult: 1.8,          // 兩儀化形傷害倍率（可無上限強化）
+    cyFieldUnlocked: false, cyFieldTimer: 10,
     cyUltUnlocked: false, fields: [],
 
     // Tiance
-    tcArcDeg: 180, tcLifesteal: 0, tcUltUnlocked: false, tcUltCd: 0, tcJumpTimer: 0,
+    tcLongyaMult: 1.35,          // 龍牙傷害倍率（無上限）
+    tcArcDeg: 180, tcLifesteal: 0,
+    tcUltUnlocked: false,
+    tcUltCd: 0,                  // 20s CD（觸發當下起算）
+    tcUltActiveTimer: 0,         // 戰八方持續 5 秒
+    tcUltTickTimer: 0,           // 每 0.3s 擊退與傷害
+    tcUltHitCount: 0,            // 受擊累計次數
+    tcUltHitNeed: 8,             // 需受擊 8 次觸發
+    tcUltRadius: 190,
     tcLongyaAnim: 0, tcBuff: null,
 
     // Wanhua
+    whAtkRange: 300,             // 陽明指普攻射程與索敵距離（px，約 3.75 格網格，含 AOE 約 352px）
+    whDmgMult: 1.05,             // 陽明指技能倍率（無上限）
     whAoeRadius: 52,         // 陽明指小範圍半徑
     whStunChance: 0.20,      // 初始 20%
     whChunniUnlocked: false, whChunniLayers: 0,
@@ -488,6 +524,7 @@
     document.getElementById('hud').style.display = 'flex';
     state = 'play';
     lastTime = performance.now();
+    updateHud();
     requestAnimationFrame(loop);
   }
 
@@ -499,25 +536,50 @@
   function addDmgText(x, y, text, color = '#fff') {
     dmgTexts.push({ x, y, text, color, life: 0.65 });
   }
-  function findNearestEnemy(x, y) {
-    let best = null, bd = Infinity;
+  function findNearestEnemy(x, y, excludeIds = null, maxDist = Infinity, includeRadius = false) {
+    let best = null, bd = maxDist;
     for (const e of enemies) {
-      const d = Math.hypot(e.x - x, e.y - y);
-      if (d < bd) { bd = d; best = e; }
+      if (e.hp <= 0) continue;
+      if (excludeIds && excludeIds.has(e.id)) continue;
+      const rawDist = Math.hypot(e.x - x, e.y - y);
+      const checkDist = includeRadius ? Math.max(0, rawDist - e.radius) : rawDist;
+      if (checkDist < bd) {
+        if (!includeRadius || checkDist <= maxDist) {
+          bd = checkDist;
+          best = e;
+        }
+      }
     }
     return best;
   }
-  function activeField(type) {
-    return player.fields.some(f => f.type === type);
+  // 純陽氣場統一增益層數（每在一個圈內 +1，最高 4 層）
+  function getCyFieldStacks() {
+    if (player.sect !== 'chunyang' || player.fields.length === 0) return 0;
+    let cnt = 0;
+    for (const f of player.fields) {
+      if (Math.hypot(player.x - f.x, player.y - f.y) <= CY_FIELD_RADIUS) cnt++;
+    }
+    return Math.min(4, cnt);
   }
 
   function gainXp(n) {
     player.xp += n;
-    if (player.xp >= player.xpNeed) {
+    // 使用 while + 佇列處理連續升級（例如首領經驗或人劍合一秒殺全場）
+    while (player.xp >= player.xpNeed) {
       player.xp -= player.xpNeed;
       player.lv++;
       player.xpNeed = Math.round(player.xpNeed * 1.35 + 4);
-      openUpgrade();
+      // 人物每升級同步提升自身屬性（小兵每波成長：血+16、攻+2、速+3 的一半）
+      player.maxHp += 8;
+      player.hp = Math.min(player.maxHp, player.hp + 8);
+      player.atk += 1;
+      player.speed += 1.5;
+      const defUp = (player.lv % 2 === 0);
+      if (defUp) player.def += 1;
+      addDmgText(player.x, player.y - 54, `Lv.${player.lv}！`, '#38bdf8');
+      pendingUpgrades.push({
+        reason: `升級 Lv.${player.lv}（自動成長：血+8・攻+1・速+1.5${defUp ? '・防+1' : ''}）`
+      });
     }
   }
 
@@ -532,6 +594,7 @@
       const row = 7 + tier;
       const maxHp = (180 + tier * 140) * (1 + (wave - 1) * 0.35);
       enemies.push({
+        id: nextEnemyId++,
         x: ex, y: ey, vx: 0, vy: 0, facingLeft: false,
         isBoss: true, tier, name: names[tier], row,
         hp: maxHp, maxHp, spd: 82 + tier * 6,
@@ -543,6 +606,7 @@
     } else {
       const maxHp = 28 + (wave - 1) * 16;
       enemies.push({
+        id: nextEnemyId++,
         x: ex, y: ey, vx: 0, vy: 0, facingLeft: false,
         isBoss: false, tier: -1, name: '金國小兵', row: 6,
         hp: maxHp, maxHp, spd: 78 + Math.min(35, wave * 3),
@@ -555,16 +619,28 @@
   }
 
   function damageEnemy(e, rawDmg, srcType = 'normal') {
+    if (e.hp <= 0) return false;
     let dmg = rawDmg;
-    let crit = false;
-    if (player.sect === 'chunyang' && activeField('tu')) dmg *= 1.35;
-    if (player.sect === 'chunyang' && activeField('sui') && Math.random() < 0.35) { dmg *= 1.8; crit = true; }
-    if (player.sect === 'tiance' && player.tcBuff && player.tcBuff.type === 'hanrulei') dmg *= 1.45;
+    let textLabel = null;
+    let col = '#fff';
 
-    dmg = Math.round(dmg);
-    e.hp -= dmg;
-    const col = srcType === 'yushi' ? '#e879f9' : (crit ? '#fde047' : '#fff');
-    addDmgText(e.x + (Math.random()-0.5)*16, e.y - e.radius - 10, crit ? `暴!${dmg}` : (srcType === 'yushi' ? `爆!${dmg}` : `${dmg}`), col);
+    if (srcType === 'renjian') {
+      // 人劍合一：秒殺全場，無視首領
+      dmg = Math.ceil(e.hp);
+      e.hp = 0;
+      textLabel = '斬殺！';
+      col = '#38bdf8';
+    } else {
+      const cyStacks = getCyFieldStacks();
+      if (cyStacks > 0) dmg *= (1 + cyStacks * 0.15);
+      if (player.sect === 'tiance' && player.tcBuff && player.tcBuff.type === 'hanrulei') dmg *= 1.45;
+      dmg = Math.max(1, Math.round(dmg));
+      e.hp -= dmg;
+      col = srcType === 'yushi' ? '#e879f9' : (srcType === 'liangyi' ? '#7dd3fc' : (srcType === 'ult' ? '#fca5a5' : '#fff'));
+      textLabel = srcType === 'yushi' ? `爆!${dmg}` : `${dmg}`;
+    }
+
+    addDmgText(e.x + (Math.random()-0.5)*16, e.y - e.radius - 10, textLabel, col);
 
     // Wanhua Yushi Jufen trigger: must hit an enemy with 3 stacks
     if (player.sect === 'wanhua' && player.whUltUnlocked && player.whUltCd <= 0 && e.stacks >= 3 && srcType !== 'yushi') {
@@ -587,6 +663,20 @@
     return false;
   }
 
+  // 純陽兩儀化形：由太極無極累計觸發傷害 N 次時施放
+  function triggerLiangyi() {
+    const r = player.cyLiangyiRadius;
+    vfx.push({ kind: 'liangyi', x: player.x, y: player.y, life: 0.45, maxLife: 0.45, radius: r });
+    beep(480, 0.12, 'triangle', 0.08);
+    for (const e of enemies) {
+      if (e.hp <= 0) continue;
+      if (Math.hypot(e.x - player.x, e.y - player.y) <= r + e.radius) {
+        damageEnemy(e, player.atk * player.cyLiangyiMult, 'liangyi');
+      }
+    }
+    enemies = enemies.filter(e => e.hp > 0);
+  }
+
   // 玉石俱焚：範圍本身無傷害，引爆範圍內敵人的點穴層數傷害（傷害 = 層數! * 基本攻擊）
   function triggerYushiJufen(centerEnemy) {
     beep(180, 0.25, 'sawtooth', 0.12);
@@ -607,9 +697,12 @@
   }
 
   function playerTakeDamage(raw) {
-    if (player.sect === 'tiance' && player.tcJumpTimer > 0) return;
+    // 天策戰八方持續 5 秒期間無敵，且受擊不累計下一輪次數
+    if (player.sect === 'tiance' && player.tcUltActiveTimer > 0) return;
+
     let def = player.def;
-    if (player.sect === 'chunyang' && activeField('ling')) def += 8;
+    const cyStacks = getCyFieldStacks();
+    if (cyStacks > 0) def += cyStacks * 3;
     if (player.sect === 'tiance' && player.tcBuff && player.tcBuff.type === 'shourushan') def += 10;
     if (player.sect === 'wanhua' && player.whChunniLayers > 0) {
       def += 8;
@@ -626,45 +719,141 @@
     player.hp -= dmg;
     addDmgText(player.x, player.y - 24, `-${dmg}`, '#f87171');
     beep(140, 0.08, 'square', 0.06);
+
     if (player.hp <= 0) {
       player.hp = 0;
       state = 'gameover';
       document.getElementById('gameOverStats').textContent = `波次 ${wave} · 擊殺 ${kills} · 等級 Lv.${player.lv}`;
       document.getElementById('gameOverScreen').classList.remove('hidden');
+      return;
+    }
+
+    // 天策戰八方：受擊 N 次觸發（CD 20 秒，觸發當下起算）
+    if (player.sect === 'tiance' && player.tcUltUnlocked && player.tcUltCd <= 0 && player.tcUltActiveTimer <= 0) {
+      player.tcUltHitCount++;
+      if (player.tcUltHitCount >= player.tcUltHitNeed) {
+        player.tcUltHitCount = 0;
+        player.tcUltActiveTimer = 5.0;
+        player.tcUltCd = 20.0;
+        player.tcUltTickTimer = 0;
+        addDmgText(player.x, player.y - 48, '戰八方！', '#f87171');
+        beep(130, 0.25, 'sawtooth', 0.13);
+      }
     }
   }
 
   /* ==================== Upgrade Pool ==================== */
   function buildUpgradePool() {
+    // 通用卡僅保留：修練心法（攻/血）、修練身法（防/速）
     const pool = [
-      { name: '筋骨強健', type: '通用', desc: '最大血量 +35 並回復 35 血量', apply: () => { player.maxHp += 35; player.hp = Math.min(player.maxHp, player.hp + 35); } },
-      { name: '輕功身法', type: '通用', desc: '移動速度 +12%', apply: () => { player.speed *= 1.12; } },
-      { name: '內力精進', type: '通用', desc: '基礎攻擊力 +6', apply: () => { player.atk += 6; } },
-      { name: '護體真氣', type: '通用', desc: '基礎防禦力 +3', apply: () => { player.def += 3; } },
+      {
+        name: '修練心法', type: '通用',
+        desc: '基礎攻擊力 +5，最大血量 +25 並回復 25 血量',
+        apply: () => {
+          player.atk += 5;
+          player.maxHp += 25;
+          player.hp = Math.min(player.maxHp, player.hp + 25);
+        }
+      },
+      {
+        name: '修練身法', type: '通用',
+        desc: '基礎防禦力 +2，移動速度 +10%',
+        apply: () => {
+          player.def += 2;
+          player.speed *= 1.10;
+        }
+      },
     ];
+
     if (player.sect === 'chunyang') {
-      pool.push({ name: '劍氣增幅', type: '純陽', desc: '太極無極劍氣數量 +1', apply: () => { player.cyProjCount++; } });
-      if (player.cyLiangyiN > 3) {
-        pool.push({ name: '兩儀急轉', type: '純陽', desc: `兩儀化形觸發門檻 -1（目前 ${player.cyLiangyiN} 下）`, apply: () => { player.cyLiangyiN = Math.max(3, player.cyLiangyiN - 1); } });
+      // 普攻太極無極傷害倍率（無上限）
+      pool.push({
+        name: '太極精進', type: '純陽',
+        desc: `太極無極傷害倍率 +0.25（目前 x${player.cyDmgMult.toFixed(2)}）`,
+        apply: () => { player.cyDmgMult = +(player.cyDmgMult + 0.25).toFixed(2); }
+      });
+      if (!player.cyBounceUnlocked) {
+        pool.push({
+          name: '解鎖：太極彈射', type: '純陽技能',
+          desc: '太極無極命中後可彈射 1 次（每次傷害衰減一半，最多可升至 4 次）',
+          apply: () => { player.cyBounceUnlocked = true; player.cyBounceMax = 1; }
+        });
+      } else if (player.cyBounceMax < 4) {
+        pool.push({
+          name: '太極彈射增幅', type: '純陽',
+          desc: `太極無極彈射次數 +1（目前 ${player.cyBounceMax} 次，上限 4 次，傷害每次衰減一半）`,
+          apply: () => { player.cyBounceMax = Math.min(4, player.cyBounceMax + 1); }
+        });
       }
+      if (player.cyLiangyiN > 10) {
+        pool.push({
+          name: '兩儀急轉', type: '純陽',
+          desc: `兩儀化形觸發門檻 -2（目前 ${player.cyLiangyiN} 次傷害觸發，最少 10 次）`,
+          apply: () => { player.cyLiangyiN = Math.max(10, player.cyLiangyiN - 2); }
+        });
+      }
+      pool.push({
+        name: '兩儀擴散', type: '純陽',
+        desc: `兩儀化形範圍 +25（目前 ${player.cyLiangyiRadius}）`,
+        apply: () => { player.cyLiangyiRadius += 25; }
+      });
+      pool.push({
+        name: '兩儀威能', type: '純陽',
+        desc: `兩儀化形傷害倍率 +0.35（目前 x${player.cyLiangyiMult.toFixed(2)}）`,
+        apply: () => { player.cyLiangyiMult = +(player.cyLiangyiMult + 0.35).toFixed(2); }
+      });
       if (!player.cyFieldUnlocked) {
-        pool.push({ name: '解鎖：氣場', type: '純陽技能', desc: '每 10 秒於當前位置隨機生成 1 個氣場（持續 40 秒）', apply: () => { player.cyFieldUnlocked = true; player.cyFieldTimer = 1; } });
+        pool.push({
+          name: '解鎖：氣場', type: '純陽技能',
+          desc: '每 10 秒於當前位置隨機生成常駐氣場（範圍 2 倍），圈內攻 +15%／防 +3（最多 4 層）',
+          apply: () => { player.cyFieldUnlocked = true; player.cyFieldTimer = 1; }
+        });
       } else if (!player.cyUltUnlocked) {
-        pool.push({ name: '解鎖大招：人劍合一', type: '純陽絕學', ult: true, desc: '同時存在 4 種不同氣場時，全場高額爆發並清空氣場！', apply: () => { player.cyUltUnlocked = true; } });
+        pool.push({
+          name: '解鎖大招：人劍合一', type: '純陽絕學', ult: true,
+          desc: '同時存在 4 種不同氣場時，秒殺全場敵人（無視首領）並清空氣場！',
+          apply: () => { player.cyUltUnlocked = true; }
+        });
       }
     } else if (player.sect === 'tiance') {
+      // 普攻龍牙傷害倍率（無上限）
+      pool.push({
+        name: '龍牙威能', type: '天策',
+        desc: `龍牙傷害倍率 +0.30（目前 x${player.tcLongyaMult.toFixed(2)}）`,
+        apply: () => { player.tcLongyaMult = +(player.tcLongyaMult + 0.30).toFixed(2); }
+      });
       if (player.tcArcDeg < 360) {
-        pool.push({ name: '橫掃八荒', type: '天策', desc: `龍牙扇形範圍擴大 +45°（目前 ${player.tcArcDeg}°）`, apply: () => { player.tcArcDeg = Math.min(360, player.tcArcDeg + 45); } });
+        pool.push({
+          name: '橫掃八荒', type: '天策',
+          desc: `龍牙扇形範圍擴大 +45°（目前 ${player.tcArcDeg}°）`,
+          apply: () => { player.tcArcDeg = Math.min(360, player.tcArcDeg + 45); }
+        });
       }
-      pool.push({ name: '浴血長槍', type: '天策', desc: '龍牙攻擊吸血 +4%（目前 ' + Math.round(player.tcLifesteal*100) + '%）', apply: () => { player.tcLifesteal += 0.04; } });
+      if (player.tcLifesteal < 0.24) {
+        pool.push({
+          name: '浴血長槍', type: '天策',
+          desc: `龍牙攻擊吸血 +4%（目前 ${Math.round(player.tcLifesteal*100)}%，上限 24%）`,
+          apply: () => { player.tcLifesteal = Math.min(0.24, +(player.tcLifesteal + 0.04).toFixed(2)); }
+        });
+      }
       if (!player.tcUltUnlocked) {
-        pool.push({ name: '解鎖大招：戰八方', type: '天策絕學', ult: true, desc: '40s CD，跳起無敵 2 秒（可移動），落下裂地強制擊退（含 Boss）！', apply: () => { player.tcUltUnlocked = true; player.tcUltCd = 2; } });
+        pool.push({
+          name: '解鎖大招：戰八方', type: '天策絕學', ult: true,
+          desc: '受擊 8 次觸發（CD 20s），5 秒無敵自由移動並持續擊退傷害周圍敵人（含 Boss）！',
+          apply: () => { player.tcUltUnlocked = true; player.tcUltCd = 0; player.tcUltHitCount = 0; }
+        });
       }
     } else if (player.sect === 'wanhua') {
+      // 陽明指：爆炸範圍／技能倍率／點穴機率 3 張獨立卡
       pool.push({
         name: '潑墨揮毫', type: '萬花',
         desc: `陽明指範圍擴大 +18（目前 ${player.whAoeRadius}）`,
         apply: () => { player.whAoeRadius += 18; }
+      });
+      pool.push({
+        name: '陽明精進', type: '萬花',
+        desc: `陽明指技能倍率 +0.25（目前 x${player.whDmgMult.toFixed(2)}）`,
+        apply: () => { player.whDmgMult = +(player.whDmgMult + 0.25).toFixed(2); }
       });
       if (player.whStunChance < 1) {
         pool.push({
@@ -693,8 +882,28 @@
     return pool;
   }
 
-  function openUpgrade() {
+  function processUpgradeQueue() {
+    if (state !== 'play' || pendingUpgrades.length === 0) return;
+    openNextUpgrade();
+  }
+
+  function openNextUpgrade() {
+    if (state === 'gameover') {
+      pendingUpgrades = [];
+      return;
+    }
+    if (pendingUpgrades.length === 0) {
+      document.getElementById('upgradeScreen').classList.add('hidden');
+      state = 'play';
+      lastTime = performance.now();
+      updateHud();
+      return;
+    }
     state = 'upgrade';
+    const next = pendingUpgrades.shift();
+    const remainTxt = pendingUpgrades.length > 0 ? `（後續還有 ${pendingUpgrades.length} 次待選）` : '';
+    document.getElementById('upgradeReason').textContent = `${next.reason}${remainTxt}`;
+
     const grid = document.getElementById('upgradeGrid');
     grid.innerHTML = '';
     const pool = buildUpgradePool().sort(() => Math.random() - 0.5).slice(0, 3);
@@ -704,14 +913,14 @@
       card.innerHTML = `<div class="upg-type">${u.type}</div><div class="upg-name">${u.name}</div><div class="upg-desc">${u.desc}</div>`;
       card.onclick = () => {
         u.apply();
-        document.getElementById('upgradeScreen').classList.add('hidden');
-        state = 'play';
-        lastTime = performance.now();
         beep(660, 0.12, 'triangle', 0.08);
+        updateHud();
+        openNextUpgrade();
       };
       grid.appendChild(card);
     });
     document.getElementById('upgradeScreen').classList.remove('hidden');
+    updateHud();
   }
 
   /* ==================== Update Loop ==================== */
@@ -751,14 +960,10 @@
         spawnEnemy(true);
         waveBossSpawned = true;
       }
-    } else if (waveSpawned >= 60 && enemies.length === 0) {
-      wave++;
-      waveSpawned = 0;
-      waveBossSpawned = false;
-      addDmgText(player.x, player.y - 50, `第 ${wave} 波來襲！`, '#fde047');
     }
 
-    if (player.whUltCd > 0) player.whUltCd -= dt;
+    if (player.whUltCd > 0) player.whUltCd = Math.max(0, player.whUltCd - dt);
+    if (player.tcUltCd > 0) player.tcUltCd = Math.max(0, player.tcUltCd - dt);
     if (player.tcBuff) {
       player.tcBuff.life -= dt;
       if (player.tcBuff.type === 'shourushan') {
@@ -767,7 +972,7 @@
       if (player.tcBuff.life <= 0) player.tcBuff = null;
     }
 
-    // Chunyang Fields
+    // Chunyang Fields（持續時間無限，保留隨機抽取，重複抽到會覆蓋移至目前位置）
     if (player.sect === 'chunyang' && player.cyFieldUnlocked) {
       player.cyFieldTimer -= dt;
       if (player.cyFieldTimer <= 0) {
@@ -775,75 +980,75 @@
         const types = ['sheng', 'tu', 'ling', 'sui'];
         const chosen = types[Math.floor(Math.random() * types.length)];
         player.fields = player.fields.filter(f => f.type !== chosen);
-        player.fields.push({ type: chosen, x: player.x, y: player.y, life: 40, maxLife: 40 });
+        player.fields.push({ type: chosen, x: player.x, y: player.y });
         beep(440, 0.12, 'sine', 0.06);
       }
-      player.fields.forEach(f => f.life -= dt);
-      player.fields = player.fields.filter(f => f.life > 0);
       if (player.cyUltUnlocked && new Set(player.fields.map(f => f.type)).size >= 4) {
         beep(220, 0.35, 'sawtooth', 0.12);
-        enemies.forEach(e => {
-          damageEnemy(e, player.atk * 6.5, 'renjian');
+        vfx.push({ kind: 'renjianFlash', x: player.x, y: player.y, life: 0.45, maxLife: 0.45, radius: 0 });
+        for (const e of enemies) {
+          if (e.hp <= 0) continue;
           vfx.push({ kind: 'renjian', x: e.x, y: e.y, life: 0.44, maxLife: 0.44, radius: 64 });
-        });
+          damageEnemy(e, e.hp, 'renjian');
+        }
         enemies = enemies.filter(e => e.hp > 0);
         player.fields = [];
+        player.cyFieldTimer = 10;
       }
     }
 
-    // Tiance 戰八方
-    if (player.sect === 'tiance' && player.tcUltUnlocked) {
-      if (player.tcJumpTimer > 0) {
-        player.tcJumpTimer -= dt;
-        if (player.tcJumpTimer <= 0) {
-          const target = findNearestEnemy(player.x, player.y);
-          if (target) { player.x = target.x; player.y = target.y; }
-          vfx.push({ kind: 'zhanbafang', x: player.x, y: player.y, life: 0.48, maxLife: 0.48, radius: 190 });
-          beep(110, 0.28, 'sawtooth', 0.14);
-          enemies.forEach(e => {
-            const dx = e.x - player.x, dy = e.y - player.y;
-            const d = Math.hypot(dx, dy);
-            if (d <= 210) {
-              const nx = d > 1 ? dx / d : 1, ny = d > 1 ? dy / d : 0;
-              e.x += nx * 160; e.y += ny * 160;
-              damageEnemy(e, player.atk * 4.2, 'ult');
-            }
-          });
-          enemies = enemies.filter(e => e.hp > 0);
+    // Tiance 戰八方（方案 A：觸發即刻啟動 5 秒旋風擊退與傷害，期間無敵可自由移動）
+    if (player.sect === 'tiance' && player.tcUltActiveTimer > 0) {
+      player.tcUltActiveTimer = Math.max(0, player.tcUltActiveTimer - dt);
+      player.tcUltTickTimer -= dt;
+      if (player.tcUltTickTimer <= 0) {
+        player.tcUltTickTimer = 0.3;
+        const r = player.tcUltRadius;
+        beep(115, 0.08, 'sawtooth', 0.05);
+        for (const e of enemies) {
+          if (e.hp <= 0) continue;
+          const dx = e.x - player.x, dy = e.y - player.y;
+          const d = Math.hypot(dx, dy);
+          if (d <= r + e.radius) {
+            const ang = d > 1 ? Math.atan2(dy, dx) : Math.random() * Math.PI * 2;
+            const nx = Math.cos(ang), ny = Math.sin(ang);
+            e.x += nx * 65;
+            e.y += ny * 65;
+            damageEnemy(e, player.atk * 0.8, 'ult');
+          }
         }
-      } else {
-        player.tcUltCd -= dt;
-        if (player.tcUltCd <= 0 && enemies.length > 0) {
-          player.tcUltCd = 40;
-          player.tcJumpTimer = 2.0;
-          beep(300, 0.15, 'triangle', 0.08);
-        }
+        enemies = enemies.filter(e => e.hp > 0);
       }
     }
 
     // Auto Attacks
     player.atkCd -= dt;
-    if (player.atkCd <= 0 && enemies.length > 0 && !(player.sect === 'tiance' && player.tcJumpTimer > 0)) {
-      const target = findNearestEnemy(player.x, player.y);
-      const baseAng = target ? Math.atan2(target.y - player.y, target.x - player.x) : 0;
-      player.atkCount++;
-      player.atkAnimTimer = 0.28;
-
+    if (player.atkCd <= 0 && enemies.length > 0) {
       if (player.sect === 'chunyang') {
-        player.atkCd = 0.52;
-        const n = player.cyProjCount;
-        for (let i = 0; i < n; i++) {
-          const ang = baseAng + (i - (n - 1) / 2) * 0.18;
-          projectiles.push({ kind: 'cy', x: player.x, y: player.y - 16, vx: Math.cos(ang)*460, vy: Math.sin(ang)*460, ang, life: 1.5, dmg: player.atk });
-        }
-        if (player.atkCount % player.cyLiangyiN === 0) {
-          vfx.push({ kind: 'liangyi', x: player.x, y: player.y, life: 0.45, maxLife: 0.45, radius: 135 });
-          enemies.forEach(e => {
-            if (Math.hypot(e.x - player.x, e.y - player.y) <= 135) damageEnemy(e, player.atk * 1.8);
+        // 純陽普攻：僅在射程內有目標時才出手，並限制劍氣飛行距離
+        const target = findNearestEnemy(player.x, player.y, null, player.cyAtkRange, true);
+        if (target) {
+          const baseAng = Math.atan2(target.y - player.y, target.x - player.x);
+          player.atkCount++;
+          player.atkAnimTimer = 0.28;
+          player.atkCd = 0.52;
+          projectiles.push({
+            kind: 'cy',
+            x: player.x, y: player.y - 16,
+            vx: Math.cos(baseAng) * 460, vy: Math.sin(baseAng) * 460,
+            ang: baseAng, life: 1.6,
+            distTraveled: 0, maxDist: player.cyAtkRange,
+            dmg: player.atk * player.cyDmgMult,
+            bouncesLeft: player.cyBounceUnlocked ? player.cyBounceMax : 0,
+            hitIds: new Set(),
           });
-          enemies = enemies.filter(e => e.hp > 0);
+          beep(380, 0.06, 'triangle', 0.05);
         }
       } else if (player.sect === 'tiance') {
+        const target = findNearestEnemy(player.x, player.y);
+        const baseAng = target ? Math.atan2(target.y - player.y, target.x - player.x) : 0;
+        player.atkCount++;
+        player.atkAnimTimer = 0.28;
         player.atkCd = 0.62;
         player.tcLongyaAnim = 0.30;
         if (target) player.facingLeft = target.x < player.x;
@@ -851,7 +1056,8 @@
         const halfRad = (player.tcArcDeg * Math.PI / 180) / 2;
         vfx.push({ kind: 'slashArc', x: player.x, y: player.y - 12, life: 0.22, maxLife: 0.22, radius, angle: baseAng, halfRad });
         let healed = 0;
-        enemies.forEach(e => {
+        for (const e of enemies) {
+          if (e.hp <= 0) continue;
           const d = Math.hypot(e.x - player.x, e.y - player.y);
           if (d <= radius + e.radius) {
             const ang = Math.atan2(e.y - player.y, e.x - player.x);
@@ -859,28 +1065,47 @@
             while (diff > Math.PI) diff -= Math.PI * 2;
             while (diff < -Math.PI) diff += Math.PI * 2;
             if (player.tcArcDeg >= 360 || Math.abs(diff) <= halfRad) {
-              damageEnemy(e, player.atk * 1.35);
+              damageEnemy(e, player.atk * player.tcLongyaMult);
               healed += player.atk * player.tcLifesteal;
             }
           }
-        });
+        }
         if (healed > 0) player.hp = Math.min(player.maxHp, player.hp + Math.round(healed));
         if (player.atkCount % 10 === 0) {
           projectiles.push({ kind: 'tcSpear', x: player.x, y: player.y - 14, vx: Math.cos(baseAng)*640, vy: Math.sin(baseAng)*640, ang: baseAng, life: 0.85, dmg: player.atk * 2.4, pierce: true });
         }
         enemies = enemies.filter(e => e.hp > 0);
+        beep(380, 0.06, 'triangle', 0.05);
       } else if (player.sect === 'wanhua') {
-        player.atkCd = 0.56;
-        projectiles.push({ kind: 'wh', x: player.x, y: player.y - 16, vx: Math.cos(baseAng)*440, vy: Math.sin(baseAng)*440, ang: baseAng, life: 1.5, dmg: player.atk * 1.05 });
+        // 萬花普攻：僅在射程內有目標時才出手，並限制陽明指飛行距離
+        const target = findNearestEnemy(player.x, player.y, null, player.whAtkRange, true);
+        if (target) {
+          const baseAng = Math.atan2(target.y - player.y, target.x - player.x);
+          player.atkCount++;
+          player.atkAnimTimer = 0.28;
+          player.atkCd = 0.56;
+          projectiles.push({
+            kind: 'wh',
+            x: player.x, y: player.y - 16,
+            vx: Math.cos(baseAng)*440, vy: Math.sin(baseAng)*440,
+            ang: baseAng, life: 1.5,
+            distTraveled: 0, maxDist: player.whAtkRange,
+            dmg: player.atk * player.whDmgMult,
+          });
+          beep(380, 0.06, 'triangle', 0.05);
+        }
       }
-      beep(380, 0.06, 'triangle', 0.05);
     }
 
     // Projectiles
     for (const p of projectiles) {
-      p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
+      const stepX = p.vx * dt, stepY = p.vy * dt;
+      p.x += stepX; p.y += stepY; p.life -= dt;
+      if (p.maxDist !== undefined) p.distTraveled += Math.hypot(stepX, stepY);
+      if (p.life <= 0) continue;
       for (const e of enemies) {
         if (e.hp <= 0) continue;
+        if (p.kind === 'cy' && p.hitIds.has(e.id)) continue;
         if (Math.hypot(e.x - p.x, e.y - p.y) <= e.radius + 16) {
           if (p.kind === 'wh') {
             // 萬花陽明指：遠程小範圍 AOE + 範圍內敵人各自獨立機率疊加點穴
@@ -897,25 +1122,62 @@
             }
             p.life = 0;
             break;
+          } else if (p.kind === 'cy') {
+            p.hitIds.add(e.id);
+            damageEnemy(e, p.dmg, 'taiji');
+            // 兩儀化形：累計太極無極傷害次數達標時入佇列施放
+            player.cyTaijiHitCount++;
+            if (player.cyTaijiHitCount >= player.cyLiangyiN) {
+              player.cyTaijiHitCount -= player.cyLiangyiN;
+              pendingLiangyi++;
+            }
+            if (p.bouncesLeft > 0) {
+              const nextTarget = findNearestEnemy(e.x, e.y, p.hitIds, 220);
+              if (nextTarget) {
+                p.bouncesLeft--;
+                p.dmg = Math.max(1, p.dmg * 0.5);
+                const bang = Math.atan2(nextTarget.y - e.y, nextTarget.x - e.x);
+                vfx.push({ kind: 'cyBounceLine', x: e.x, y: e.y - 16, tx: nextTarget.x, ty: nextTarget.y - 16, life: 0.16, maxLife: 0.16 });
+                p.x = e.x; p.y = e.y - 16;
+                p.vx = Math.cos(bang) * 500;
+                p.vy = Math.sin(bang) * 500;
+                p.ang = bang;
+                p.life = 0.85;
+                p.distTraveled = 0;
+                p.maxDist = 280; // 彈射尋敵半徑 220，保留 60px 追擊緩衝
+                break;
+              }
+            }
+            p.life = 0;
+            break;
           } else {
             damageEnemy(e, p.dmg);
             if (!p.pierce) { p.life = 0; break; }
           }
         }
       }
+      // 超過最大飛行距離尚未命中（或未觸發彈射重置）即消散
+      if (p.life > 0 && p.maxDist !== undefined && p.distTraveled >= p.maxDist) {
+        p.life = 0;
+      }
     }
     projectiles = projectiles.filter(p => p.life > 0);
     enemies = enemies.filter(e => e.hp > 0);
 
+    // 結算已排隊的兩儀化形
+    while (pendingLiangyi > 0) {
+      pendingLiangyi--;
+      triggerLiangyi();
+    }
+
     // Enemies update
-    const slow = (player.sect === 'chunyang' && activeField('sheng'));
     for (const e of enemies) {
       const dx = player.x - e.x, dy = player.y - e.y;
       const d = Math.hypot(dx, dy);
-      const spdFactor = (slow && player.fields.some(f => f.type === 'sheng' && Math.hypot(e.x - f.x, e.y - f.y) <= 130)) ? 0.45 : 1;
       if (d > e.slashRange * 0.8) {
-        e.vx = dx / d * e.spd * spdFactor;
-        e.vy = dy / d * e.spd * spdFactor;
+        const inv = d > 0.01 ? 1 / d : 0;
+        e.vx = dx * inv * e.spd;
+        e.vy = dy * inv * e.spd;
         e.x += e.vx * dt; e.y += e.vy * dt;
         e.facingLeft = e.vx < 0;
         e.walkTimer += dt;
@@ -926,9 +1188,20 @@
           e.atkCd = 0.85;
           e.atkAnim = 0.3;
           playerTakeDamage(e.dmg);
+          if (state === 'gameover') break;
         }
       }
       if (e.atkAnim > 0) e.atkAnim -= dt;
+    }
+
+    // 波次完成檢查（同步推入三選一佇列）
+    if (state !== 'gameover' && waveSpawned >= 60 && enemies.length === 0) {
+      const finishedWave = wave;
+      wave++;
+      waveSpawned = 0;
+      waveBossSpawned = false;
+      addDmgText(player.x, player.y - 50, `第 ${wave} 波來襲！`, '#fde047');
+      pendingUpgrades.push({ reason: `第 ${finishedWave} 波完成 — 戰利獎勵` });
     }
 
     vfx.forEach(v => v.life -= dt);
@@ -937,28 +1210,43 @@
     dmgTexts = dmgTexts.filter(t => t.life > 0);
 
     // HUD
+    updateHud();
+
+    // 若本幀有升級或波次獎勵，安全於幀末開啟三選一佇列
+    if (state === 'play' && pendingUpgrades.length > 0) {
+      processUpgradeQueue();
+    }
+  }
+
+  function updateHud() {
     document.getElementById('hpFill').style.width = `${Math.max(0, player.hp / player.maxHp * 100)}%`;
     document.getElementById('hpText').textContent = `${Math.ceil(player.hp)} / ${player.maxHp}`;
     document.getElementById('xpFill').style.width = `${Math.min(100, player.xp / player.xpNeed * 100)}%`;
     document.getElementById('xpText').textContent = `Lv.${player.lv} (${player.xp} / ${player.xpNeed})`;
     document.getElementById('waveHud').textContent = `波次 ${wave} (${waveSpawned}/60)`;
     document.getElementById('killHud').textContent = `擊殺 ${kills}`;
-    updateBuffBar();
+
+    const cyStacks = getCyFieldStacks();
+    const effAtk = Math.round(player.atk * (1 + cyStacks * 0.15));
+    const effDef = player.def + cyStacks * 3 + (player.sect === 'tiance' && player.tcBuff && player.tcBuff.type === 'shourushan' ? 10 : 0) + (player.sect === 'wanhua' && player.whChunniLayers > 0 ? 8 : 0);
+    document.getElementById('attrHud').textContent = `攻${effAtk} 防${effDef} 速${Math.round(player.speed)}`;
+    updateBuffBar(cyStacks);
+    updateSkillBar(cyStacks);
   }
 
   let lastBuffKey = '';
-  function updateBuffBar() {
+  function updateBuffBar(cyStacks) {
     const items = [];
     if (player.sect === 'tiance' && player.tcBuff) {
       const map = { shourushan: ['守如山', 9], xiaoruhu: ['嘯如虎', 10], hanrulei: ['撼如雷', 11] };
       const [name, col] = map[player.tcBuff.type];
-      items.push({ label: `${name} ${player.tcBuff.life.toFixed(0)}s`, row: 5, col });
+      items.push({ label: `${name} ${Math.ceil(player.tcBuff.life)}s`, row: 5, col });
     }
     if (player.sect === 'wanhua' && player.whChunniLayers > 0) {
       items.push({ label: `春泥 ${player.whChunniLayers}層`, row: 3, col: 4 });
     }
-    if (player.sect === 'chunyang' && player.fields.length > 0) {
-      items.push({ label: `氣場 ${new Set(player.fields.map(f=>f.type)).size}/4`, row: 1, col: 3 });
+    if (player.sect === 'chunyang' && cyStacks > 0) {
+      items.push({ label: `氣場增益 ${cyStacks}層 (攻+${cyStacks*15}% 防+${cyStacks*3})`, row: 1, col: 3 });
     }
     const key = items.map(i => i.label).join('|');
     if (key === lastBuffKey) return;
@@ -982,6 +1270,84 @@
     });
   }
 
+  let lastSkillKey = '';
+  function updateSkillBar(cyStacks) {
+    const items = [];
+    if (player.sect === 'chunyang') {
+      items.push({
+        label: `太極射程 ${player.cyAtkRange}`,
+        cls: ''
+      });
+      items.push({
+        label: player.cyBounceUnlocked ? `太極彈射 ${player.cyBounceMax}次` : '太極彈射 未解鎖',
+        cls: player.cyBounceUnlocked ? '' : ''
+      });
+      items.push({
+        label: `兩儀化形 ${player.cyTaijiHitCount}/${player.cyLiangyiN}`,
+        cls: player.cyTaijiHitCount >= player.cyLiangyiN - 3 ? 'warn' : ''
+      });
+      if (player.cyFieldUnlocked) {
+        const uniqueCnt = new Set(player.fields.map(f => f.type)).size;
+        items.push({ label: `下次氣場 ${Math.max(0, Math.ceil(player.cyFieldTimer))}s`, cls: '' });
+        items.push({
+          label: player.cyUltUnlocked ? `人劍合一 ${uniqueCnt}/4種` : `場上氣場 ${uniqueCnt}/4種`,
+          cls: player.cyUltUnlocked && uniqueCnt >= 3 ? 'warn' : ''
+        });
+        if (cyStacks > 0) {
+          items.push({ label: `圈內層數 ${cyStacks}/4`, cls: 'ready' });
+        }
+      } else {
+        items.push({ label: '氣場 未解鎖', cls: '' });
+      }
+    } else if (player.sect === 'tiance') {
+      const spearMod = player.atkCount % 10;
+      items.push({
+        label: `穿透槍法 ${spearMod}/10`,
+        cls: spearMod >= 8 ? 'warn' : ''
+      });
+      if (player.tcUltUnlocked) {
+        if (player.tcUltActiveTimer > 0) {
+          items.push({ label: `戰八方 施放中 ${Math.ceil(player.tcUltActiveTimer)}s（無敵）`, cls: 'active' });
+        } else if (player.tcUltCd > 0) {
+          items.push({ label: `戰八方 CD ${Math.ceil(player.tcUltCd)}s`, cls: '' });
+        } else {
+          items.push({ label: `戰八方 受擊 ${player.tcUltHitCount}/${player.tcUltHitNeed}`, cls: 'ready' });
+        }
+      } else {
+        items.push({ label: '戰八方 未解鎖', cls: '' });
+      }
+    } else if (player.sect === 'wanhua') {
+      items.push({
+        label: `陽明指 射程${player.whAtkRange} 點穴${Math.round(player.whStunChance * 100)}% x${player.whDmgMult.toFixed(2)}`,
+        cls: ''
+      });
+      items.push({
+        label: player.whChunniUnlocked ? (player.whChunniLayers > 0 ? `春泥護花 ${player.whChunniLayers}層` : '春泥護花 待觸發') : '春泥護花 未解鎖',
+        cls: player.whChunniLayers > 0 ? 'ready' : ''
+      });
+      if (player.whUltUnlocked) {
+        items.push({
+          label: player.whUltCd > 0 ? `玉石俱焚 CD ${Math.ceil(player.whUltCd)}s` : '玉石俱焚 就緒（擊中3層引爆）',
+          cls: player.whUltCd > 0 ? '' : 'ready'
+        });
+      } else {
+        items.push({ label: '玉石俱焚 未解鎖', cls: '' });
+      }
+    }
+
+    const key = items.map(i => `${i.label}:${i.cls}`).join('|');
+    if (key === lastSkillKey) return;
+    lastSkillKey = key;
+    const bar = document.getElementById('skillBar');
+    bar.innerHTML = '';
+    items.forEach(it => {
+      const chip = document.createElement('div');
+      chip.className = 'skill-chip' + (it.cls ? ' ' + it.cls : '');
+      chip.textContent = it.label;
+      bar.appendChild(chip);
+    });
+  }
+
   /* ==================== Render ==================== */
   function render() {
     ctx.fillStyle = '#1b1f27';
@@ -999,14 +1365,73 @@
     for (let y = gy0; y < camY + H / 2 + step; y += step) { ctx.moveTo(gx0, y); ctx.lineTo(gx0 + W + step * 2, y); }
     ctx.stroke();
 
-    // Chunyang Fields
+    // 純陽／萬花普攻射程淡圈提示（與氣場虛線區分，採用點線）
+    if (player.sect === 'chunyang' || player.sect === 'wanhua') {
+      const atkRange = player.sect === 'chunyang' ? player.cyAtkRange : player.whAtkRange;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, atkRange, 0, Math.PI * 2);
+      ctx.strokeStyle = player.sect === 'chunyang' ? 'rgba(147, 197, 253, 0.18)' : 'rgba(192, 132, 252, 0.20)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([3, 7]);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Chunyang Fields（放大 2 倍，降低透明度並描繪精確範圍框）
     const fieldCol = { sheng: 3, tu: 4, ling: 5, sui: 6 };
     for (const f of player.fields) {
-      const ok = drawSpriteFrame(1, fieldCol[f.type], f.x, f.y, 190, false, 0.5, 0.72);
-      if (!ok) {
-        ctx.beginPath(); ctx.arc(f.x, f.y, 110, 0, Math.PI*2);
-        ctx.strokeStyle = '#60a5fa'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, CY_FIELD_RADIUS, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(96, 165, 250, 0.08)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(147, 197, 253, 0.42)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 6]);
+      ctx.stroke();
+      ctx.restore();
+
+      drawSpriteFrame(1, fieldCol[f.type], f.x, f.y, 380, false, 0.5, 0.36);
+    }
+
+    // Tiance 戰八方持續 5 秒底層領域圈與準心
+    if (player.sect === 'tiance' && player.tcUltActiveTimer > 0) {
+      const r = player.tcUltRadius;
+      const tickProg = 1 - Math.max(0, player.tcUltTickTimer) / 0.3;
+      const t = performance.now() / 1000;
+      ctx.save();
+      // 紅色領域填充與外框
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(239, 68, 68, 0.14)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(248, 113, 113, 0.85)';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      // 脈衝擴散內圈
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, Math.max(16, r * tickProg), 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(252, 165, 165, ${0.75 * (1 - tickProg)})`;
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      // 中央準心
+      ctx.strokeStyle = 'rgba(254, 202, 202, 0.78)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(player.x - 18, player.y); ctx.lineTo(player.x + 18, player.y);
+      ctx.moveTo(player.x, player.y - 18); ctx.lineTo(player.x, player.y + 18);
+      ctx.stroke();
+      // 旋轉刀光幾何備用特效
+      ctx.strokeStyle = 'rgba(248, 113, 113, 0.65)';
+      ctx.lineWidth = 6;
+      for (let i = 0; i < 3; i++) {
+        const a0 = t * 9 + i * (Math.PI * 2 / 3);
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, r * 0.78, a0, a0 + 0.9);
+        ctx.stroke();
       }
+      ctx.restore();
     }
 
     // Enemies
@@ -1045,22 +1470,36 @@
     }
 
     // Player
-    const jumpOffset = (player.sect === 'tiance' && player.tcJumpTimer > 0) ? Math.sin(player.tcJumpTimer / 2 * Math.PI) * 90 : 0;
+    const isTcUlt = (player.sect === 'tiance' && player.tcUltActiveTimer > 0);
     ctx.fillStyle = 'rgba(0,0,0,0.4)';
     ctx.beginPath(); ctx.ellipse(player.x, player.y, 20, 8, 0, 0, Math.PI*2); ctx.fill();
 
     let pDrawn = false;
+    const pAlpha = isTcUlt ? 0.78 : 1.0;
     if (player.sect === 'tiance' && player.tcLongyaAnim > 0 && SpriteAtlas.ready) {
       const idx = Math.min(2, Math.floor((0.30 - player.tcLongyaAnim) / 0.10));
-      pDrawn = drawSpriteFrame(5, idx, player.x, player.y - jumpOffset + 8, 78, player.facingLeft, 1.0);
+      pDrawn = drawSpriteFrame(5, idx, player.x, player.y + 8, 78, player.facingLeft, 1.0, pAlpha);
     } else {
       const pRow = SECT_INFO[player.sect].row;
       const pCol = player.atkAnimTimer > 0 ? 3 : (player.moving ? player.walkFrame : 0);
-      pDrawn = drawSpriteFrame(pRow, pCol, player.x, player.y - jumpOffset + 8, 68, player.facingLeft, 1.0);
+      pDrawn = drawSpriteFrame(pRow, pCol, player.x, player.y + 8, 68, player.facingLeft, 1.0, pAlpha);
     }
     if (!pDrawn) {
+      ctx.save();
+      ctx.globalAlpha = pAlpha;
       ctx.fillStyle = SECT_INFO[player.sect].color;
-      ctx.beginPath(); ctx.arc(player.x, player.y - 20 - jumpOffset, 18, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(player.x, player.y - 20, 18, 0, Math.PI*2); ctx.fill();
+      ctx.restore();
+    }
+
+    // Tiance 戰八方循環精靈圖特效（R5:5～R5:8，僅於該列存在足夠影格時循環繪製）
+    if (isTcUlt && SpriteAtlas.ready && SpriteAtlas.rows[5] && SpriteAtlas.rows[5].length > 5) {
+      const r5Len = SpriteAtlas.rows[5].length;
+      const startCol = 5;
+      const endCol = Math.min(8, r5Len - 1);
+      const count = endCol - startCol + 1;
+      const frameCol = startCol + (Math.floor((5 - player.tcUltActiveTimer) / 0.16) % count);
+      drawSpriteFrame(5, frameCol, player.x, player.y - 8, player.tcUltRadius * 1.9, false, 0.5, 0.76);
     }
 
     if (player.sect === 'wanhua' && player.whChunniLayers > 0) {
@@ -1084,10 +1523,20 @@
     for (const v of vfx) {
       const prog = 1 - v.life / v.maxLife;
       if (v.kind === 'liangyi') {
-        if (!drawSpriteFrame(1, 2, v.x, v.y - 16, 220, false, 0.5, 1 - prog * 0.5, prog * 5)) {
+        if (!drawSpriteFrame(1, 2, v.x, v.y - 16, v.radius * 1.65, false, 0.5, 1 - prog * 0.5, prog * 5)) {
           ctx.strokeStyle = '#93c5fd'; ctx.lineWidth = 4;
           ctx.beginPath(); ctx.arc(v.x, v.y, v.radius * prog, 0, Math.PI*2); ctx.stroke();
         }
+      } else if (v.kind === 'cyBounceLine') {
+        ctx.save();
+        ctx.globalAlpha = 0.75 * (1 - prog);
+        ctx.strokeStyle = '#bae6fd';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(v.x, v.y);
+        ctx.lineTo(v.tx, v.ty);
+        ctx.stroke();
+        ctx.restore();
       } else if (v.kind === 'renjian') {
         drawSpriteFrame(1, 7 + Math.min(3, Math.floor(prog * 4)), v.x, v.y + 10, 128, false, 1.0, 1);
       } else if (v.kind === 'yushi') {
@@ -1106,8 +1555,6 @@
         ctx.beginPath(); ctx.arc(v.x, v.y, v.radius * (0.6 + 0.4 * prog), 0, Math.PI*2);
         ctx.fill(); ctx.stroke();
         ctx.restore();
-      } else if (v.kind === 'zhanbafang') {
-        drawSpriteFrame(5, 5 + Math.min(3, Math.floor(prog * 4)), v.x, v.y, 260, false, 0.5, 1);
       } else if (v.kind === 'slashArc' && !SpriteAtlas.ready) {
         ctx.strokeStyle = 'rgba(248,113,113,0.75)'; ctx.lineWidth = 10;
         ctx.beginPath(); ctx.arc(v.x, v.y, v.radius, v.angle - v.halfRad, v.angle + v.halfRad); ctx.stroke();
@@ -1124,10 +1571,19 @@
     }
     ctx.globalAlpha = 1;
     ctx.restore();
+
+    // 人劍合一全螢幕閃光
+    const flash = vfx.find(v => v.kind === 'renjianFlash');
+    if (flash) {
+      ctx.save();
+      ctx.fillStyle = `rgba(186, 230, 253, ${0.42 * (flash.life / flash.maxLife)})`;
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
   }
 
   function loop(now) {
-    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
     lastTime = now;
     if (state === 'play') update(dt);
     render();
